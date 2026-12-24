@@ -47,3 +47,9 @@ situation('a task from the main window keeps its pictures when looking is turned
 situation('several corrections of the same step do not end the task', { ...off, script: [look, look, look, look] }, async sim => {
   await start(sim); for (const change of ['Use Outlook', 'And copy Sara', 'And be quick']) { await sim.phase('approval'); const { id } = sim.state().work; sim.tool('change_task', { change }); await sim.until(() => sim.state().work.id !== id && ['approval', 'problem'].includes(sim.state().work.phase), 'the next proposal'); assert.equal(sim.state().work.phase, 'approval', sim.state().work.text); }
 });
+
+// Found on GitHub's machine: a closed Bebo still took a picture and sent it ---------
+for (const [mode, script, wait] of [['screen', [{ type: 'click', x: 700, y: 400 }], 0], ['adaptive', [look], 60]]) situation(`closing Bebo in the middle of a task takes and sends no more pictures (${mode} mode)`, { work: { mode }, script }, async sim => {
+  await start(sim); await sim.phase('working'); if (wait) { await sim.until(() => sim.requests.length, 'the first request'); await sim.pause(wait); }
+  const before = { pictures: sim.captures.length, requests: sim.requests.length }; await sim.close(); await sim.pause(900); assert.deepEqual({ pictures: sim.captures.length, requests: sim.requests.length }, before);
+});

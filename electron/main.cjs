@@ -393,5 +393,5 @@ app.whenReady().then(()=>{
  dashboard.webContents.once('did-finish-load',()=>{if(live.settings.value.corner&&!live.open&&!quitting)void live.show('corner').catch(error=>console.error('Bebo could not come to the screen:',error.message));});
  try{const registered=phoneDeviceStore.load();if(registered&&registered.accessEnabled!==false)void startPhone().catch(()=>{});}catch(error){phoneError=error.message;}
 });
-app.on('before-quit',()=>{if(quitting)return;quitting=true;live?.close();active?.session?.stop('Bebo closed.');terminalRunner.cancel();transcriptionService.cancel();cursorOverlay.close();voiceService.close();phoneAbort?.abort();phoneTunnel?.stop();void phoneServer?.close();controller?.abort();nativeJob?.kill();globalShortcut.unregisterAll();connection?.clearMemory();apiKey='';});
+app.on('before-quit',()=>{if(quitting)return;quitting=true;live?.close();active?.stop.abort();active?.session?.stop('Bebo closed.');version++;active=null;terminalRunner.cancel();transcriptionService.cancel();cursorOverlay.close();voiceService.close();phoneAbort?.abort();phoneTunnel?.stop();void phoneServer?.close();controller?.abort();nativeJob?.kill();globalShortcut.unregisterAll();connection?.clearMemory();apiKey='';});
 app.on('window-all-closed',()=>app.quit());

@@ -64,7 +64,7 @@ module.exports = async function boot({ work = {}, assistant = {}, guide = {}, sc
     return Response.json({ output: [{ type: 'function_call', call_id: `call_${turn}`, name: next.name, arguments: JSON.stringify(args) }], usage });
   };
 
-  const real = { load: Module._load, spawn: childProcess.spawn, fetch: global.fetch }, forget = () => { for (const file of Object.keys(require.cache)) if (path.dirname(file) === ROOT) delete require.cache[file]; };
+  const real = { load: Module._load, spawn: childProcess.spawn }, forget = () => { for (const file of Object.keys(require.cache)) if (path.dirname(file) === ROOT) delete require.cache[file]; };
   Module._load = function (name, ...rest) { return name === 'electron' ? electron : real.load.call(this, name, ...rest); }; childProcess.spawn = spawn; global.fetch = fetch; forget();
   try { require(path.join(ROOT, 'main.cjs')); const late = Date.now() + 10000; while (!sim.wins.some(win => win.url?.includes('?live=1') && win.isVisible()) && Date.now() < late) await pause(10); await pause(30); } finally { Module._load = real.load; childProcess.spawn = real.spawn; forget(); }
   sim.dashboard = sim.wins.find(win => win.url?.endsWith('index.html')); sim.bebo = sim.wins.find(win => win.url?.includes('?live=1'));
@@ -81,7 +81,7 @@ module.exports = async function boot({ work = {}, assistant = {}, guide = {}, sc
     phase: (name, limit) => sim.until(() => sim.state().work.phase === name, `phase ${name}`, limit),
     // The person moves the mouse for so long.
     move(ms) { const timer = setInterval(() => { sim.point = { x: 200 + Math.random() * 800, y: 200 + Math.random() * 600 }; sim.idle = 0; }, 20); timers.add(timer); if (ms) setTimeout(() => { clearInterval(timer); sim.idle = 5; }, ms); },
-    async close() { if (!alive) return; alive = false; for (const timer of timers) clearInterval(timer); app.emit('before-quit'); await pause(20); global.fetch = real.fetch; clean(dir); },
+    async close() { if (!alive) return; alive = false; for (const timer of timers) clearInterval(timer); app.emit('before-quit'); await pause(20); global.fetch = async () => { sim.requests.push('after closing'); throw Error('This Bebo is closed.'); }; clean(dir); },   // The real fetch never comes back, so a late request stays here.
   });
   return sim;
 };
