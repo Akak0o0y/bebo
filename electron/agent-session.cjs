@@ -80,12 +80,15 @@ class AgentSession {
       if (this.failures >= 3) throw Error('Three attempts failed without progress. Review Activity and give Bebo a different direction.');
       this.data.status = 'running'; this.data.phase = 'Choosing the next step'; this.emit();
       this.data.stats.requests++; this.data.stats.unknownCosts++; this.emit();
+      const said = this.answers.length;
       const data = await this.request({ model: 'gpt-6-luna', store: false, max_output_tokens: 12000, instructions: INSTRUCTIONS, include: ['reasoning.encrypted_content'],
         tools: TOOLS.filter(tool => this.settings.value.terminal !== 'off' || tool.name !== 'run_powershell'), parallel_tool_calls: false, tool_choice: 'required', input: this.inputs() }, this.abort.signal);
       const usage = measure('desktop', data); this.data.stats.tokens += usage.totalTokens || 0;
       if (usage.estimatedUsd !== null) { this.data.stats.unknownCosts--; this.data.stats.estimatedUsd += usage.estimatedUsd; }
       this.emit();
       this.check(); this.data.steps++;
+      // The person corrected the request while Luna was choosing, so choose again.
+      if (this.answers.length !== said) continue;
       const calls = data.output?.filter(item => item.type === 'function_call') || [];
       if (calls.length !== 1 || typeof calls[0].call_id !== 'string') throw Error('Luna did not return a single tool call. No action was executed. Try the request again.');
       const call = calls[0];
@@ -130,8 +133,19 @@ class AgentSession {
       this.abort.signal.throwIfAborted(); this.result(result, event);
     } catch (error) {
       if (this.abort.signal.aborted) { event.status = 'stopped'; event.summary = this.stopReason || 'Stopped.'; event.durationMs = this.now() - event.started; this.emit(); throw Error(event.summary); }
-      this.result({ status: 'error', summary: this.clean(error.message), verifies: false, next_actions: ['Inspect the cause, then choose a different approach. Ask the user if a folder or permission is missing.'], artifacts: [] }, event);
+      this.result(error.gaveWay ? { status: 'waited', summary: this.clean(error.message), verifies: false, next_actions: ['Observe the screen again, then continue.'], artifacts: [] } : { status: 'error', summary: this.clean(error.message), verifies: false, next_actions: ['Inspect the cause, then choose a different approach. Ask the user if a folder or permission is missing.'], artifacts: [] }, event);
     }
+  }
+  // Something the person says while the work goes on. A step that still waits is withdrawn.
+  steer(text) {
+    const words = String(text || '').trim(); if (!words || this.abort.signal.aborted || ['done', 'blocked', 'stopped', 'error'].includes(this.data.status)) return false;
+    this.fingerprint = ''; this.repeats = 0;   // After new words the same step is not a loop.
+    if (this.data.status === 'waiting' && this.pending?.args) this.result({ status: 'withdrawn', summary: 'Not done: the person changed the request before this step.', verifies: false, next_actions: ['Follow the newest clarification.'], artifacts: [] }, this.event(this.pending.name, this.pending.args));
+    this.answers.push(`${words} (Said while you were working. It replaces anything it contradicts.)`); return true;
+  }
+  // The person does not want their screen to be sent any more.
+  forgetPictures() {
+    for (const item of this.history.flat()) if (Array.isArray(item.output) && item.output.some(part => part.type === 'input_image')) item.output = [...item.output.filter(part => part.type !== 'input_image'), { type: 'input_text', text: 'This picture was removed, because the person turned looking off.' }];
   }
   answer(text) {
     if (this.pending?.name !== 'ask_user' || this.abort.signal.aborted) throw Error('This task is no longer waiting for an answer.');

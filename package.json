@@ -75,6 +75,10 @@
         "from": "electron/windows.ps1"
       },
       {
+        "to": "guide-eyes.ps1",
+        "from": "electron/guide-eyes.ps1"
+      },
+      {
         "to": "cloudflared.exe",
         "from": "build/cloudflared.exe"
       },

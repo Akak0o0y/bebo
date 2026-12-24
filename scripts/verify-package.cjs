@@ -6,4 +6,5 @@ for(const file of files){const expected=fs.readFileSync(file),actual=asar.extrac
 const pkg=JSON.parse(asar.extractFile(archive,'package.json').toString());if(pkg.name!=='bebo'||pkg.main!=='electron/main.cjs')throw Error('Invalid application entry.');
 if(!fs.readFileSync(path.join(root,'resources/windows.ps1')).equals(fs.readFileSync('electron/windows.ps1')))throw Error('Packaged Windows bridge differs.');
 if(!fs.readFileSync(path.join(root,'resources/terminal.ps1')).equals(fs.readFileSync('electron/terminal.ps1')))throw Error('Packaged terminal helper differs.');
-console.log('PASS: '+files.length+' packaged application files match source; entry, Windows bridge and terminal helper verified.');
+if(!fs.readFileSync(path.join(root,'resources/guide-eyes.ps1')).equals(fs.readFileSync('electron/guide-eyes.ps1')))throw Error('Packaged screen guide helper differs.');
+console.log('PASS: '+files.length+' packaged application files match source; entry, Windows bridge, terminal and screen guide helpers verified.');

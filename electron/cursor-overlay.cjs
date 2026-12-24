@@ -3,6 +3,9 @@ const { pathToFileURL } = require('node:url');
 const { BrowserWindow, screen, ipcMain } = require('electron');
 const cancelURL = pathToFileURL(path.join(__dirname, 'control-cancel.html')).href;
 
+// A hidden page is not told that it is hidden, so without this it would keep drawing.
+const NOTHING = Object.freeze({ x: -1, y: -1, label: '', pulse: 0, phase: 'moving', active: false, engaged: false, calm: false, pet: null, effects: { cursor: false, dust: false, edges: false } });
+
 class CursorOverlay {
   constructor() {
     this.windows = new Map(); this.active = false; this.suspended = false; this.timer = null;
@@ -107,7 +110,7 @@ class CursorOverlay {
     }
   }
   event(event) { if (event.event === 'cursor') { this.phase = event.phase; if (event.phase === 'click' || event.phase === 'scroll') this.pulse++; this.tick(); } }
-  hide() { clearInterval(this.timer); this.timer = null; for (const { window, cancelWindow } of this.windows.values()) { if (!window.isDestroyed()) window.hide(); if (!cancelWindow.isDestroyed()) cancelWindow.hide(); } }
+  hide() { clearInterval(this.timer); this.timer = null; for (const { window, cancelWindow } of this.windows.values()) { if (!window.isDestroyed()) { window.hide(); window.webContents.send('bebo:cursor-frame', NOTHING); } if (!cancelWindow.isDestroyed()) cancelWindow.hide(); } }
   suspend() { this.suspended = true; this.hide(); }
   resume() { this.suspended = false; this.refresh(); }
   endAction() { this.active = false; this.previewing = false; this.refresh(); }

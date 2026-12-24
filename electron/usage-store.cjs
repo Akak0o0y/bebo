@@ -6,9 +6,26 @@ const { randomUUID } = require('node:crypto');
 // future pricing updates must not silently reprice historical requests.
 const PRICING = Object.freeze({ date: '2026-10-07', source: 'https://developers.openai.com/api/docs/pricing',
   luna: { input: .10, cached: .01, cacheWrite: .125, output: .50, longInput: .20, longCached: .02, longCacheWrite: .25, longOutput: .75, longThreshold: 272000 },
-  transcriptionPerMinute: .0045 });
+  transcriptionPerMinute: .0045,
+  // Live voice, checked later than the others. Each kind of token has its own price.
+  voice: { date: '2026-12-24', models: {
+    'gpt-realtime-2.1-mini': { text: [.60, .06], audio: [10, .30], image: [.80, .08], textOut: 2.40, audioOut: 20 },
+    'gpt-realtime-2.1': { text: [4, .40], audio: [32, .40], image: [5, .50], textOut: 24, audioOut: 64 } } } });
 const count = value => Number.isSafeInteger(value) && value >= 0;
 const nonnegative = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+
+// Voice usage without a complete breakdown gets no price rather than a guess.
+function voiceCost(model, usage) {
+  const rates = PRICING.voice.models[model], input = usage?.input_token_details, output = usage?.output_token_details; if (!rates || !input || !output) return null;
+  let total = 0, tokens = 0, held = 0; const cached = input.cached_tokens_details || {};
+  for (const name of ['text', 'audio', 'image']) {
+    const all = input[`${name}_tokens`] ?? 0, kept = cached[`${name}_tokens`] ?? 0; if (!count(all) || !count(kept) || kept > all) return null;
+    total += (all - kept) * rates[name][0] + kept * rates[name][1]; tokens += all; held += kept;
+  }
+  const words = output.text_tokens ?? 0, sound = output.audio_tokens ?? 0;
+  if (!count(words) || !count(sound) || words + sound !== usage.output_tokens || tokens !== usage.input_tokens || held !== (input.cached_tokens ?? 0)) return null;
+  return (total + words * rates.textOut + sound * rates.audioOut) / 1e6;
+}
 
 function measure(kind, data = {}) {
   const usage = data?.usage;
@@ -21,6 +38,7 @@ function measure(kind, data = {}) {
       if (count(cached) && count(written) && cached+written<=inputTokens) { cachedTokens=cached; cacheWriteTokens=written; }
     }
   }
+  if (kind === 'voice' && inputTokens !== null) { const held = usage.input_token_details?.cached_tokens ?? 0; cachedTokens = count(held) && held <= inputTokens ? held : null; estimatedUsd = voiceCost(data.model, usage); }
   if (kind === 'transcription' && usage?.type === 'duration' && nonnegative(usage.seconds)) {
     audioSeconds=usage.seconds; estimatedUsd=audioSeconds/60*PRICING.transcriptionPerMinute;
   }
@@ -33,7 +51,7 @@ function measure(kind, data = {}) {
     estimatedUsd=((inputTokens-cachedTokens-cacheWriteTokens)*(long?p.longInput:p.input)+cachedTokens*(long?p.longCached:p.cached)+cacheWriteTokens*(long?p.longCacheWrite:p.cacheWrite)+outputTokens*(long?p.longOutput:p.output))*factor/1e6;
   }
   return { inputTokens, outputTokens, cachedTokens, cacheWriteTokens, audioSeconds, estimatedUsd,
-    totalTokens:inputTokens===null?null:inputTokens+outputTokens, rateDate:PRICING.date };
+    totalTokens:inputTokens===null?null:inputTokens+outputTokens, rateDate:kind==='voice'?PRICING.voice.date:PRICING.date };
 }
 
 function summarize(entries) {
@@ -73,6 +91,8 @@ class UsageStore {
       const data=await request();Object.assign(entry,measure(kind,data),{status:'reported'});this.changed();return data;
     }catch(error){entry.status='unconfirmed';this.changed();throw error;}
   }
+  // For work whose numbers arrive by themselves, such as each answer in a voice call.
+  record(kind,model,data) { this.data.entries.push({id:randomUUID(),at:this.now().toISOString(),kind,model,status:'reported',...measure(kind,{...data,model})});this.changed(); }
   snapshot(period='all') {
     if(!['today','month','all'].includes(period))throw Error('Invalid usage period.');
     const now=this.now(), boundary=new Date(now);
@@ -80,12 +100,12 @@ class UsageStore {
     if(period==='month'){boundary.setDate(1);boundary.setHours(0,0,0,0);}
     const entries=this.data.entries.filter(entry=>period==='all'||new Date(entry.at)>=boundary);
     return {period,startedAt:this.data.startedAt,warning:this.warning,pricing:PRICING,totals:summarize(entries),
-      models:['desktop','transcription'].map(kind=>({kind,model:kind==='desktop'?'gpt-6-luna':'gpt-transcribe',...summarize(entries.filter(entry=>entry.kind===kind))})),
+      models:['desktop','voice','transcription'].map(kind=>({kind,model:kind==='desktop'?'gpt-6-luna':kind==='voice'?[...new Set(entries.filter(entry=>entry.kind===kind).map(entry=>entry.model))].join(' + ')||'gpt-realtime-2.1-mini':'gpt-transcribe',...summarize(entries.filter(entry=>entry.kind===kind))})),
       recent:entries.slice(-50).reverse()};
   }
 }
 function validEntry(entry) {
-  return entry && typeof entry.id==='string' && Number.isFinite(Date.parse(entry.at)) && ['desktop','transcription'].includes(entry.kind) &&
+  return entry && typeof entry.id==='string' && Number.isFinite(Date.parse(entry.at)) && ['desktop','voice','transcription'].includes(entry.kind) &&
     typeof entry.model==='string' && ['pending','reported','unconfirmed'].includes(entry.status) && typeof entry.rateDate==='string' &&
     ['inputTokens','outputTokens','totalTokens','cachedTokens','cacheWriteTokens'].every(key=>entry[key]===null||count(entry[key])) &&
     ['audioSeconds','estimatedUsd'].every(key=>entry[key]===null||nonnegative(entry[key]));

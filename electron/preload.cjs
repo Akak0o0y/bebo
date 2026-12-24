@@ -1,5 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('bebo', Object.freeze({
+ guideStatus:()=>ipcRenderer.invoke('bebo:guide:status'),
+ guideOpen:()=>ipcRenderer.invoke('bebo:guide:open'),
+ onGuideChanged:callback=>{const listener=(_event,state)=>callback(state);ipcRenderer.on('bebo:guide-changed',listener);return()=>ipcRenderer.removeListener('bebo:guide-changed',listener);},
  workSettings:()=>ipcRenderer.invoke('bebo:work:settings'),
  workConfigure:value=>ipcRenderer.invoke('bebo:work:configure',value),
  workFolder:()=>ipcRenderer.invoke('bebo:work:folder'),

@@ -14,6 +14,14 @@ test('usage displays accurate small dollar amounts, live changes and unavailable
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'artifacts/bebo-usage-mobile.png',fullPage:true});
 });
 
+test('talking with Bebo has its own line with its cost',async({page})=>{
+ const store=new UsageStore(fs.mkdtempSync(path.join(os.tmpdir(),'bebo-usage-ui-')));store.record('voice','gpt-realtime-2.1-mini',{usage:{input_tokens:900,output_tokens:60,total_tokens:960,input_token_details:{audio_tokens:300,text_tokens:500,image_tokens:100,cached_tokens:0},output_token_details:{audio_tokens:50,text_tokens:10}}});
+ await page.addInitScript(snapshot=>{(window as any).bebo={status:async()=>({connected:false}),onTalk:()=>()=>{},onStopped:()=>()=>{},usageGet:async(period:string)=>({...snapshot,period})};},store.snapshot());
+ await page.goto('/');await page.getByRole('button',{name:'Usage',exact:true}).click();await expect(page.getByRole('heading',{name:'Live conversation'})).toBeVisible();await expect(page.getByText('Spoken answer')).toBeVisible();
+ // 300 audio at $10, 500 text at $0.60, 100 image at $0.80, 50 audio out at $20, 10 text out at $2.40, per million.
+ await expect(page.getByTestId('usage-cost')).toHaveText('$0.004404');
+});
+
 test('slow previous-period response cannot overwrite a newer selection',async({page})=>{
  await page.addInitScript(snapshot=>{const w=window as any;w.bebo={status:async()=>({connected:false}),onTalk:()=>()=>{},onStopped:()=>()=>{},usageGet:(period:string)=>period==='month'?new Promise(resolve=>{w.month=()=>resolve({...snapshot,period,totals:{...snapshot.totals,totalTokens:111}});}):Promise.resolve({...snapshot,period,totals:{...snapshot.totals,totalTokens:period==='today'?222:333}})};},await sample());
  await page.goto('/');await page.getByRole('button',{name:'Usage',exact:true}).click();await expect(page.getByTestId('usage-tokens')).toHaveText('333');
