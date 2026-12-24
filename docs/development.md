@@ -26,6 +26,11 @@ connection UI only when you intend to exercise a real model account.
 | `electron/agent-session.cjs`, `tool-contract.cjs`, `tool-runtime.cjs` | Bounded model loop, tool validation, permission and evidence handoffs |
 | `electron/file-tools.cjs`, `terminal-runner.cjs`, `terminal.ps1`, `windows.ps1` | Scoped files, cancellable PowerShell, Windows observation and input |
 | `electron/cursor-overlay.cjs`, `cursor-renderer.js`, `control-cancel.*` | Visible cursor/effects and interactive Cancel surface |
+| `src/live/`, `electron/live.cjs`, `live-preload.cjs`, `guide-draw.*` | Bebo on the screen: his page and movement, his see-through window, and the click-through drawing layer |
+| `electron/live-talk.cjs`, `live-contract.cjs`, `live-call.cjs`, `live-work.cjs` | Voice conversation, its tools and spoken answers, starting the call, and what the voice may do with the worker |
+| `electron/give-way.cjs` | Waits while the person uses the mouse or keyboard |
+| `electron/guide-session.cjs`, `guide-contract.cjs`, `guide-change.cjs`, `guide-layout.cjs` | Pointing things out: conversation and Stop, its tools, stale-drawing checks, and placement |
+| `electron/guide-eyes.cjs`, `guide-eyes.ps1` | Screen helper: picture, grey copy, visible control names and positions, and giving the keyboard back to the last app |
 | `electron/phone-*.cjs` | HTTP access, pairing, registration, and temporary tunnel |
 | `electron/credential-store.cjs`, `usage-store.cjs`, `task-journal.cjs` | Encrypted connection, estimated accounting, and bounded history |
 | `electron/voice-*`, `transcription-service.cjs` | Local synthesis and provider transcription |
@@ -55,6 +60,8 @@ node tests/desktop-smoke.cjs
 node tests/adaptive-native-smoke.cjs
 node tests/reliability-native-smoke.cjs
 node tests/overlay-recovery-native-smoke.cjs
+node tests/guide-native-smoke.cjs
+node tests/live-native-smoke.cjs
 ```
 
 For current React source without a production build, keep `npm run dev`
@@ -67,6 +74,34 @@ microphone locally; local voice checks synthesize and play audio. The opt-in
 `tests/phone-live-smoke.cjs` opens a temporary public Cloudflare link, runs a
 controlled test task, revokes its isolated registration, and closes the tunnel.
 Mocked decisions do not incur provider charges.
+
+`tests/live-native-smoke.cjs` talks with a pretend voice service inside the test and uses
+Chromium's fake microphone. It stops with an explanation when another program is in
+front of its invented page, because one step is a real mouse click.
+Its page and the page of the guide test run in a program of their own (`tests/page.cjs`),
+because Bebo never picks one of his own windows for a step. `tests/activate.cjs` makes that
+page the active window with a real click, and only on a spot that belongs to the page.
+Leave the mouse and keyboard alone while these two run.
+
+Two things about Windows that these tests found, and that the stand-ins now copy:
+
+- `BrowserWindow.minimize()` on a window behind another program can make a third program
+  active, and the next step would go there. While Bebo works, the main window is hidden;
+  `toTaskbar()` in `main.cjs` gives it its taskbar button back through `windows.ps1`.
+- After `setFocusable(false)` a window goes on reporting `isFocused()` as true. Use
+  `hasKeys` in `live.cjs` to ask whether Bebo has the keyboard.
+
+`tests/whole-app.cjs` runs the real `electron/main.cjs` with stand-ins for Electron,
+Windows, and OpenAI. The `whole-app-*` tests use it for situations that span the voice,
+the window, and the worker, such as a correction while Bebo waits for the mouse. Nothing
+is opened, clicked, or sent. `tests/helpers-native.test.cjs` starts the two PowerShell
+helpers on Windows, so a mistake in their C# parts is found by `npm test`.
+
+Each request for a spoken answer carries a mark in `response.metadata.bebo_ask`, and
+`live-talk.cjs` expects the same mark in `response.created`. It ties a "yes" to the
+question that was really spoken. OpenAI documents the field in both events, but not
+that the value comes back. Without it Bebo uses the order of the requests, and after a
+lost answer he accepts only a click for the rest of that talk.
 
 ## Packaging
 

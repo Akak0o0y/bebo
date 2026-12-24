@@ -34,6 +34,7 @@ Bebo is an early project with public source and contributions welcome. His own c
 | Feature | How it works |
 | --- | --- |
 | **Voice and personality** | Click the desktop avatar to dictate. On the phone, hold, speak, and release to send. His expressions reflect listening, thinking, questions, and results. |
+| **Talk with Bebo on your screen** | He waits in the top left corner. Press **Ctrl + Alt + J** or click him and talk: he looks at your screen, answers out loud, flies over to point things out, and does tasks with your approval. Needs your OpenAI key. In the source version, not yet in the 1.1.1 download. |
 | **Desktop work** | Typed tools for files, apps, windows, and PowerShell; fresh screenshots and a visible cursor for visual tasks. |
 | **Control from your phone** | Pair once with desktop confirmation, then send requests, answer questions, approve steps, or Stop over a temporary HTTPS link. |
 | **A visible presence** | Flowing black-and-white cursor, dust trails, and screen-edge particles with a top-edge Cancel control during computer work. Effects are optional. |
@@ -89,7 +90,7 @@ The temporary Cloudflare HTTPS link works from other networks while your laptop 
 - **Stop:** click the top-edge Cancel tab, use the app or phone Stop control, or press **Ctrl + Alt + Escape** on Windows. A completed effect cannot be undone by Stop.
 - **Terminal access:** review commands by default. An allowed PowerShell command runs with your Windows account's access; it is not confined to the file-tool folders.
 - **Data:** relevant tool results, files, screenshots, and enhanced voice recordings can be sent to OpenAI for a submitted task. English Kokoro output runs locally. Cloudflare relays phone traffic and terminates HTTPS.
-- **Limits:** visual targeting uses the primary display. Dragging, remote wake/unlock, background scheduling, and Windows UAC bypass are not implemented.
+- **Limits:** visual targeting for desktop tasks uses the primary display. Dragging, remote wake/unlock, background scheduling, and Windows UAC bypass are not implemented.
 
 See the [user guide](docs/user-guide.md) for permission behavior, saved data, recording, and phone access.
 

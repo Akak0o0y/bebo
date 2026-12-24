@@ -1,0 +1,18 @@
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;pointer-events:none;user-select:none;font:600 16px/1.35 "Segoe UI",system-ui,sans-serif}
+body{transition:opacity .15s}body.away{opacity:0}
+#lines{position:absolute;inset:0;width:100%;height:100%}
+path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* Two strokes: the pale one keeps the orange readable on any background. */
+.halo{stroke:#fffaf4;stroke-width:8;opacity:.94}
+.ink{stroke:#f2561d;stroke-width:4}
+.link.halo{stroke-width:6}.link.ink{stroke-width:2.6}
+.new path{stroke-dasharray:1;animation:draw .5s ease-out both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.note{position:absolute;display:flex;align-items:flex-start;gap:8px;width:max-content;max-width:280px;padding:8px 12px;border-radius:9px;background:#1c1a17;color:#fffaf4;box-shadow:0 0 0 2px #fffaf4,0 5px 16px rgb(0 0 0/.38);overflow-wrap:anywhere}
+.note b{flex:none;min-width:22px;height:22px;border-radius:11px;background:#ff9166;color:#2b1005;font-size:14px;line-height:22px;text-align:center}
+.note.new span{animation:write .55s .2s steps(24,end) both}
+.note.new span:dir(rtl){animation-name:write-rtl}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes write-rtl{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){*,.new path,.note.new span{animation:none!important;transition:none!important}}

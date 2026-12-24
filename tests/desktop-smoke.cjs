@@ -34,7 +34,7 @@ const os = require('node:os');
     const pet = await petPromise;
     pet.on('pageerror', e => errors.push(e.message));
     await pet.waitForSelector('.pet-view');
-    assert.equal(app.windows().filter(w=>w.url().includes('index.html')).length, 2);
+    assert.equal(app.windows().filter(w=>w.url().includes('index.html')&&!w.url().includes('live=1')).length, 2);
     assert.equal(await pet.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgba(0, 0, 0, 0)');
     for (const [mood, label] of [['thinking', 'Thinking'], ['approval', 'Your turn'], ['success', 'All done']]) {
       await win.evaluate(m => window.bebo.setAvatarState(m), mood);

@@ -34,10 +34,24 @@ public class BeboNative {
  public delegate bool EnumWindowProc(IntPtr hwnd, IntPtr data);
  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowProc proc, IntPtr data);
  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd,int command);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int count);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder text, int count);
  [DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+ [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern IntPtr GetShellWindow();
+ [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hwnd, int index);
+ [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+ // The window the next step is meant for. While the person types to Bebo, that is the first
+ // ordinary window behind him, never a window of Bebo.
+ public static IntPtr Target(uint[] own) {
+  uint pid; var front=GetForegroundWindow(); GetWindowThreadProcessId(front,out pid); if(front!=IntPtr.Zero && Array.IndexOf(own,pid)<0) return front;
+  var found=GetShellWindow();
+  EnumWindows((hwnd,data)=>{ int cloaked=0;uint owner; if(!IsWindowVisible(hwnd)||IsIconic(hwnd)||(GetWindowLong(hwnd,-20)&(0x8|0x20|0x80|0x08000000))!=0) return true;
+   GetWindowThreadProcessId(hwnd,out owner); if(Array.IndexOf(own,owner)>=0||(DwmGetWindowAttribute(hwnd,14,out cloaked,4)==0&&cloaked!=0)) return true; found=hwnd;return false; },IntPtr.Zero);
+  return found;
+ }
  public class WindowInfo { public string id, title, windowClass; public uint pid; public bool foreground; }
  public static WindowInfo[] Windows() {
   var result=new System.Collections.Generic.List<WindowInfo>(); var front=GetForegroundWindow();
@@ -103,6 +117,9 @@ if ($request.op -eq 'apps' -or $request.op -eq 'open-app') {
  }
  exit
 }
+# Minimized without becoming active (7). A window that is on the screen again by now stays there.
+if ($request.op -eq 'taskbar') { $window=[IntPtr]::new([long]$request.hwnd); if (![BeboNative]::IsWindowVisible($window)) { [void][BeboNative]::ShowWindow($window,7) }; '{"ok":true}'; exit }
+if ($request.op -eq 'target') { @{hwnd=[BeboNative]::Target([uint32[]]@($request.protectedPids)).ToInt64().ToString()} | ConvertTo-Json -Compress; exit }
 if ($request.op -eq 'capture') {
  $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
  $bitmap = [System.Drawing.Bitmap]::new($bounds.Width,$bounds.Height)
@@ -113,7 +130,7 @@ if ($request.op -eq 'capture') {
   $scaledHeight = [int]($bounds.Height * $scaledWidth / $bounds.Width)
   $scaled = [System.Drawing.Bitmap]::new($bitmap,[System.Drawing.Size]::new($scaledWidth,$scaledHeight))
   $stream = [System.IO.MemoryStream]::new()
-  try { $scaled.Save($stream,[System.Drawing.Imaging.ImageFormat]::Png); @{image=[Convert]::ToBase64String($stream.ToArray());width=$bounds.Width;height=$bounds.Height;left=$bounds.Left;top=$bounds.Top;hwnd=[BeboNative]::GetForegroundWindow().ToInt64().ToString()} | ConvertTo-Json -Compress } finally {$stream.Dispose();$scaled.Dispose()}
+  try { $scaled.Save($stream,[System.Drawing.Imaging.ImageFormat]::Png); @{image=[Convert]::ToBase64String($stream.ToArray());width=$bounds.Width;height=$bounds.Height;left=$bounds.Left;top=$bounds.Top;hwnd=[BeboNative]::Target([uint32[]]@($request.protectedPids)).ToInt64().ToString()} | ConvertTo-Json -Compress } finally {$stream.Dispose();$scaled.Dispose()}
  } finally {$graphics.Dispose();$bitmap.Dispose()}
  exit
 }

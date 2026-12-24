@@ -20,6 +20,73 @@ Desktop transcription selects English; the phone also offers Arabic.
 Device recognition depends on Windows/browser support and may use the browser
 vendor's recognition service.
 
+## Talk with Bebo on your screen
+
+Bebo waits in the top left corner of your screen. Click him, press
+**Ctrl + Alt + J** in any app, or choose **Call Bebo** on Home, and talk. If
+another app already uses the shortcut, Bebo tries Ctrl + Alt + B and then
+Ctrl + Alt + G. Home shows the one that works. The first time, he asks whether he
+may listen; **Just type** works without a microphone.
+
+- **Ask** about anything on the screen: "What is this?", "Where do I crop this?"
+  To show you something, he draws beside the real button and flies over to it.
+- **Tell him to do something:** "Open Notepad and write my list." His worker does
+  it with the same permissions as every other task. You can correct him while he
+  works, and he waits while you use the mouse or keyboard. If you worked on for
+  more than a few seconds, he looks again before he acts.
+- **Allow a step** with the Allow button, or by saying "yes" when the card offers
+  that. Your "yes" counts only for the step he has just asked about out loud. A cough
+  or a "thank you" after it changes nothing, but other words may mean you changed your
+  mind, so then he asks again. Commands, saving files, closing windows, and deleting
+  always need a click.
+- **Stop** by saying "stop", with the Stop button, or with Ctrl + Alt + Escape. The
+  spoken word ends the task and the answer, and he keeps listening. The button and
+  the shortcut also turn the microphone off. **Don’t** and **Stop the task** on a
+  card end only that task.
+- **Send him away:** say goodbye, press the shortcut again, use the arrow button,
+  or drag him into the corner. He can also be dropped anywhere else on the screen.
+  **Call Bebo** on Home only brings him; it never sends him away. After a goodbye the
+  microphone goes off, even when a task still runs. Its questions and its result then
+  wait on his card. To keep talking, ask him something before he has finished his
+  goodbye.
+- **Type instead** opens a box with the same abilities. While you are typing in it, he
+  holds back the next click or key press, so your words do not land in another app. He
+  waits up to 20 seconds after your last letter. When you allow a step, he waits only
+  for a short pause. After a step, click the box to go on typing.
+
+He stops listening after ten quiet minutes, and when you use the microphone button
+in the Bebo window. **More** has the choice of voice, a
+better and more expensive voice model, looking at the screen, and hiding him.
+
+**What is sent to OpenAI:** while he listens, your voice, and one picture of that
+screen each time you finish speaking. The older picture is then removed from the
+conversation. When he points something out, or when you type a question, the names
+and positions of visible buttons, links, tabs, menu and list items, and fields are
+sent too. A name can be longer than what you see, such as the full title of a
+narrow browser tab. Bebo and his drawings are left out of the picture. Windows that
+block screenshots, such as some password managers, are left out of the picture and
+are not read. Text typed into fields is not read from the controls, but anything
+visible on the screen is in the picture, so close what you do not want to share.
+Everyone near the microphone is heard, so press Mute or say goodbye before a call.
+Turn off **Look at my screen** to send no pictures and no names while you talk or
+type with him. If a task then needs to see the screen, he asks first, each time. If
+you turn it off during a task he started from here, no picture of that task is sent
+any more, and a task that works only from pictures stops. A task you start in the Bebo
+window follows the settings there.
+
+**Cost:** talking uses your own OpenAI credit. Expect roughly 3 cents a minute with
+the standard voice and 10 with the better one; these are estimates. Tasks he does for
+you cost extra, as in the Bebo window. Usage lists the talking as "Live conversation".
+
+Drawings disappear when the thing they point at moves, changes its name, or goes
+away, usually within a few seconds, and after five minutes at most. In a table or
+list, a drawing also goes away when the rest of its row changes. While drawings are
+shown, Bebo compares grey copies of the screen on your computer to notice changes;
+these are not sent or saved.
+
+Bebo can be wrong about what he sees or hears. Check before you confirm something
+important. Windows older than Windows 10 version 2004 get answers without looking.
+
 ## Permissions and work
 
 Adaptive mode provides file, app, window, terminal, and visual tools. Settings

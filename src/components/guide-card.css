@@ -1,0 +1,10 @@
+.guide-card{display:flex;align-items:center;gap:18px;margin:18px 0;padding:18px 22px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.guide-card-mark{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#fdebe4;color:#b8431f}
+.guide-card>div{flex:1;min-width:0}
+.guide-card h2{margin:0 0 3px;font-size:16px}
+.guide-card p{margin:0;color:#5f5f58;font-size:13px;line-height:1.55}
+.guide-card p+p{margin-top:5px}
+.guide-card [role=alert]{color:#a3341a}
+.guide-card kbd{padding:1px 6px;border:1px solid var(--line);border-radius:5px;background:#f8f7f4;color:#33332f;font:inherit;font-weight:600;white-space:nowrap}
+.guide-card .primary-button{flex:none}
+@media(max-width:650px){.guide-card{flex-wrap:wrap}.guide-card>div{flex-basis:calc(100% - 70px)}}
