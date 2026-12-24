@@ -77,7 +77,7 @@ test('a result is shown until it is put away, and the next one shows again',asyn
 test('Bebo flies beside the thing he points at, looks at it, and comes back',async({page})=>{
  const shown={guide:{...guide,phase:'answered',question:'Where?',reply:'Press Save.',drawn:[{id:1,text:'Here'}],moreSteps:true,lookAgain:true},perch:{x:900,y:500,w:84,h:84},target:{x:1050,y:540}};await open(page,shown);const at=await middle(page);expect(Math.abs(at.x-942)).toBeLessThan(3);expect(Math.abs(at.y-542)).toBeLessThan(3);await expect(page.locator('.live-bebo')).toHaveAttribute('data-looks','target');
  await expect(page.locator('.live-panel')).toContainText('Press Save.');await button(page,'Next step').click();await button(page,'Look again').click();expect(await sent(page,'next')).toHaveLength(1);expect(await sent(page,'again')).toHaveLength(1);await button(page,'Clear').click();expect(await sent(page,'clear')).toHaveLength(1);
- await show(page,base);expect(Math.abs((await middle(page)).x-768)).toBeLessThan(3);
+ await show(page,base);await expect.poll(async()=>Math.abs((await middle(page)).x-768)).toBeLessThan(3);
 });
 test('with movement on, he really travels: he is seen on the way',async({page})=>{
  await open(page,{place:'corner'},false);await expect.poll(async()=>(await middle(page)).x).toBeLessThan(80);await show(page,base);const seen:number[]=[];for(let i=0;i<12;i++){seen.push((await middle(page)).x);await page.waitForTimeout(40);}expect(seen.some(x=>x>120&&x<700),JSON.stringify(seen)).toBe(true);await expect.poll(async()=>Math.abs((await middle(page)).x-768),{timeout:4000}).toBeLessThan(3);
